@@ -1,12 +1,14 @@
+> **Legacy guide — setup steps only.** This file predates the final report and contains outdated claims (headline test counts, Suricata and firewall wording). For accurate, current content use README.md, docs/, detections/ and dashboards/. Passwords and emails have been redacted.
+
 # Enterprise SOC Home Lab: Complete Project Documentation
 ### SSH Attack Simulation, Detection Engineering, Network DPI, Kernel Auditing, & NIST Incident Response
 
 **Project Team:**
-1. Youssef Haytham Mohamed Ahmed — youssefhaytham457@gmail.com
-2. Mahmoud Tarek Mahmoud Mohamed — mahmoudtarek5585@gmail.com
-3. Mostafa Ahmed Faragalla — mostafa.faragalla1@gmail.com
-4. Ahmed Mohamed Abdelaziem Mohamed — ahmed3azima13@gmail.com
-5. Mrwan Nabeeh Abdelwahab — mrwannabeehabdelwahab@gmail.com  
+1. Youssef Haytham Mohamed Ahmed — [email removed]
+2. Mahmoud Tarek Mahmoud Mohamed — [email removed]
+3. Mostafa Ahmed Faragalla — [email removed]
+4. Ahmed Mohamed Abdelaziem Mohamed — [email removed]
+5. Mrwan Nabeeh Abdelwahab — [email removed]  
 **Project Type:** End-to-End Defensive Security Engineering & Threat Simulation Capstone  
 **Target Stack:** VirtualBox 7.x • OPNsense 26.7 • Debian GNU/Linux 13 • Suricata NIDS • Linux `auditd` • Splunk Enterprise 10.6 • Splunk Universal Forwarder  
 **Frameworks Applied:** Cyber Kill Chain • MITRE ATT&CK Enterprise • Diamond Model of Intrusion Analysis • NIST SP 800-61  
@@ -172,10 +174,10 @@ sudo systemctl restart networking
 sudo apt-get update && sudo apt-get install -y openssh-server rsyslog
 sudo systemctl enable --now rsyslog ssh
 ```
-3. Create lab user accounts used across the attack scenarios (`victim` with password `123` for standard privilege-denial testing; `itadmin` with password `3006` and sudo group/policy for unrestricted escalation testing):
+3. Create lab user accounts used across the attack scenarios (`victim` with password `<LAB_PASSWORD_VICTIM>` for standard privilege-denial testing; `itadmin` with password `<LAB_PASSWORD_ITADMIN>` and sudo group/policy for unrestricted escalation testing):
 ```sh
 sudo adduser --disabled-password --gecos "" victim
-echo "victim:123" | sudo chpasswd
+echo "victim:<LAB_PASSWORD_VICTIM>" | sudo chpasswd
 ```
 
 ### 6.4 Phase 4: SIEM Server (`Splunk-SIEM` — `192.168.10.20`)
@@ -201,8 +203,8 @@ sudo usermod -aG adm splunkfwd
 ```
 3. Configure forward server and monitor `/var/log/auth.log`:
 ```sh
-sudo /opt/splunkforwarder/bin/splunk add forward-server 192.168.10.20:9997 -auth analyst:YourPassword
-sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/auth.log -sourcetype linux_secure -index main -auth analyst:YourPassword
+sudo /opt/splunkforwarder/bin/splunk add forward-server 192.168.10.20:9997 -auth analyst:<SPLUNK_ADMIN_PASSWORD>
+sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/auth.log -sourcetype linux_secure -index main -auth analyst:<SPLUNK_ADMIN_PASSWORD>
 sudo /opt/splunkforwarder/bin/splunk restart
 sudo /opt/splunkforwarder/bin/splunk list forward-server
 ```
@@ -237,7 +239,7 @@ sudo auditctl -l
 ```
 3. Monitor `/var/log/audit/audit.log` in Splunk Forwarder:
 ```sh
-sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/audit/audit.log -sourcetype linux_audit -index main -auth analyst:YourPassword
+sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/audit/audit.log -sourcetype linux_audit -index main -auth analyst:<SPLUNK_ADMIN_PASSWORD>
 sudo /opt/splunkforwarder/bin/splunk restart
 ```
 
@@ -248,9 +250,9 @@ sudo /opt/splunkforwarder/bin/splunk restart
 ```text
 admin123
 password
-123
+<LAB_PASSWORD_VICTIM>
 124326
-3006
+<LAB_PASSWORD_ITADMIN>
 1234
 ```
 
@@ -276,7 +278,7 @@ Two complementary validation runs were executed across the project documentation
 ### 7.1 Scenario A: Full Compromise via Weak Admin Credential (`itadmin`)
 The verified evidence run of **2026-12-04** (06:07–06:42 EST, with dashboard activity continuing to ~08:51):
 1. **Reconnaissance:** `nmap -Pn -p 22 192.168.10.10` confirms `22/tcp open ssh` (host up, 0.0012s latency; scan completed in 13.08s).
-2. **SSH Brute Force:** `hydra -l itadmin -P passwords.txt ssh://192.168.10.10` recovers valid password `3006` after failed attempts.
+2. **SSH Brute Force:** `hydra -l itadmin -P passwords.txt ssh://192.168.10.10` recovers valid password `<LAB_PASSWORD_ITADMIN>` after failed attempts.
 3. **Initial Access & Discovery:** `ssh itadmin@192.168.10.10` followed by `whoami; id; uname -a; hostname; cat /etc/passwd`.
 4. **Privilege Escalation:** `sudo -l` reveals `User itadmin may run the following commands on ssh-server: (ALL : ALL) ALL`. Because `itadmin` holds unrestricted `sudo` rights, a single weak SSH credential yields immediate full root equivalence.
 5. **Sensitive File Access (Credential Dumping):** `sudo cat /etc/shadow` and `sudo cat /etc/sudoers` both succeed — in the 2026-12-04 Splunk evidence, the combined search `key="sudoers_tampering" OR key="shadow_access"` returned **157 events** with `success=yes`, exposing every password hash and the host authorization policy.
@@ -285,7 +287,7 @@ The verified evidence run of **2026-12-04** (06:07–06:42 EST, with dashboard a
 ### 7.2 Scenario B: Least-Privilege & FIM Enforcement Validation (`victim`)
 Documented in `COMPLETE_SOC_LAB_STEP_BY_STEP_GUIDE.md` (the earlier least-privilege validation run; retained as the control case, distinct from the 2026-12-04 evidence run above):
 1. **Multi-Port Recon:** `nmap -Pn -p 21,22,23,80,443,8000 192.168.10.10` confirms only `22/tcp` is open while all other ports return `filtered` (verifying `FW-01`–`FW-04`).
-2. **Brute Force:** `hydra -l victim -P passwords.txt ssh://192.168.10.10 -t 4` recovers `victim:123`.
+2. **Brute Force:** `hydra -l victim -P passwords.txt ssh://192.168.10.10 -t 4` recovers `<LAB_PASSWORD_VICTIM>`.
 3. **Discovery & Denied Escalation:** Inside `ssh victim@192.168.10.10`, the attacker runs discovery commands and attempts `sudo -l`, `sudo cat /etc/shadow`, `sudo cat /etc/sudoers`, `cat /etc/shadow`, and `touch /etc/sudoers.d/backdoor`.
 4. **Control Verification:** Kernel permissions and `sudo` policy block unauthorized escalation (`victim is not in the sudoers file`) and block file tampering (`success=no`), triggering the `Unauthorized Sudo Attempts` and `Blocked File Tampering (FIM)` dashboard panels.
 
@@ -310,7 +312,7 @@ Documented in `COMPLETE_SOC_LAB_STEP_BY_STEP_GUIDE.md` (the earlier least-privil
 - **Adversary:** External threat actor operating from the Attacker VM (`10.10.10.10` on `ATTACK-LAN`).
 - **Infrastructure:** Attack path traversing `ATTACK-LAN` through OPNsense (`em2` `10.10.10.1` → `em1` `192.168.10.1`) into `SOC-LAN` (`192.168.10.0/24`).
 - **Capability:** `nmap` service enumeration, `hydra` SSH dictionary brute force, native Linux discovery utilities (`whoami`, `id`, `uname`, `hostname`, `/etc/passwd`), and `sudo` abuse.
-- **Victim:** Target Linux `SSH-Server` (`192.168.10.10`). The compromised account in the 2026-12-04 run was `itadmin` (brute-forced, password `3006`, unrestricted `(ALL : ALL) ALL` sudo). The `victim` account also appears in the end-of-day dashboard evidence as a second account exercised from the attacker host (`10.10.10.10`) — with “Wrong sudo password” violations and its own discovery-command counts — but it was not the brute-forced account of the December 4 run. **Zero lateral movement** to other internal hosts (`Splunk-SIEM`, `Host PC`, or secondary Debian endpoints) was observed.
+- **Victim:** Target Linux `SSH-Server` (`192.168.10.10`). The compromised account in the 2026-12-04 run was `itadmin` (brute-forced, password `<LAB_PASSWORD_ITADMIN>`, unrestricted `(ALL : ALL) ALL` sudo). The `victim` account also appears in the end-of-day dashboard evidence as a second account exercised from the attacker host (`10.10.10.10`) — with “Wrong sudo password” violations and its own discovery-command counts — but it was not the brute-forced account of the December 4 run. **Zero lateral movement** to other internal hosts (`Splunk-SIEM`, `Host PC`, or secondary Debian endpoints) was observed.
 
 ### 9.2 Consolidated MITRE ATT&CK Mapping
 
@@ -410,7 +412,7 @@ All configured with Trigger Condition: `Number of Results > 0`, Trigger: `Per-Re
 
 > **Snapshot vs. cumulative:** the Splunk search figures above are snapshots over the morning evidence window (the Suricata search was run at 06:42 and returned `860` events; the authentication search returned `24` events), while the SOC dashboard KPI tiles are **end-of-day cumulative totals** over the full dashboard window (activity continued to ~08:51), which is why the dashboard shows the larger totals (`1,226` IDS alerts, `29` failed SSH logins). The two sets of figures describe the same December 4 run at different time windows and aggregation levels; they are not contradictory.
 >
-> **Second account in the dashboard evidence:** the dashboard's per-user panels show both `itadmin` and `victim` active from `10.10.10.10` — discovery counts of `itadmin`: `whoami` 5, `id` 9, `uname` 14, `hostname` 1; `victim`: `whoami` 3, `id` 5, `uname` 6, `hostname` 1. The brute-forced and compromised account of the run remains `itadmin` (Hydra, password `3006`).
+> **Second account in the dashboard evidence:** the dashboard's per-user panels show both `itadmin` and `victim` active from `10.10.10.10` — discovery counts of `itadmin`: `whoami` 5, `id` 9, `uname` 14, `hostname` 1; `victim`: `whoami` 3, `id` 5, `uname` 6, `hostname` 1. The brute-forced and compromised account of the run remains `itadmin` (Hydra, password `<LAB_PASSWORD_ITADMIN>`).
 
 ### 11.2 Complete Splunk Classic Dashboard XML (`SOC Threat Monitoring & Incident Response`)
 *(All SPL queries are wrapped inside `<![CDATA[ ... ]]>` blocks to avoid XML parser collisions with regex capture brackets.)*
@@ -579,7 +581,7 @@ All configured with Trigger Condition: `Number of Results > 0`, Trigger: `Per-Re
 - **Recovery:** Re-enable accounts only with strong, non-dictionary passwords (or SSH keys); revoke unrestricted `(ALL:ALL)` sudo rights; verify firewall, Suricata, `auditd`, and Splunk telemetry pipelines remain intact.
 
 ### Phase 4: Post-Incident Activity (Lessons Learned) & Hardening Recommendations
-1. **Weak Password Root Cause:** Short numeric passwords (`3006`, `123`) are trivially brute-forced within seconds—disable SSH password auth in favor of SSH key-based authentication.
+1. **Weak Password Root Cause:** Short numeric passwords (<LAB_PASSWORD_ITADMIN>, <LAB_PASSWORD_VICTIM>) are trivially brute-forced within seconds—disable SSH password auth in favor of SSH key-based authentication.
 2. **Over-Privileged Sudo Exposure:** Granting `(ALL:ALL) ALL` to an SSH-accessible account turns any credential compromise directly into full root compromise with zero intermediate barrier.
 3. **Alert Scheduling Latency:** Splunk's default once-per-day cron schedule delayed automated alerting during the exercise; production deployments require 1–5 minute intervals or real-time triggers.
 4. **Value of Preparation & Inline IPS:** Pre-built `auditd` keys, SPL queries, and Suricata rules made the entire intrusion reconstructable purely from logs. Upgrading Suricata from passive IDS to inline IPS enables automated active blocking.
