@@ -1,0 +1,42 @@
+# Secrets — never commit real credentials, keys or tokens
+.env
+*.env
+*password*
+*secret*
+*credential*
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.kdbx
+
+# Logs and Splunk artefacts
+*.log
+*.evtx
+splunk-*.deb
+splunkforwarder-*.deb
+/opt/splunk/
+var/
+
+# Virtual machine images and disks
+*.vdi
+*.vmdk
+*.ova
+*.iso
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.swp
+.vscode/
+.idea/
+
+# Build / temp
+__pycache__/
+*.pyc
+tmp/
+temp/

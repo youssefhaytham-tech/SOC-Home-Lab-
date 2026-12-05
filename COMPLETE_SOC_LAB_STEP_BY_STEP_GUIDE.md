@@ -1,3 +1,5 @@
+> **Legacy guide — setup steps only.** This file predates the final report and contains outdated claims (headline test counts, Suricata and firewall wording). For accurate, current content use README.md, docs/, detections/ and dashboards/. Passwords and emails have been redacted.
+
 # wEnterprise SOC Home Lab: Complete Step-by-Step Deployment & Configuration Guide
 
 **Author:** SOC Analyst Candidate  
@@ -201,11 +203,11 @@ sudo systemctl enable --now ssh
 
 ### Step 3.3: Create Target User Accounts
 
-Create the lab victim account and assign password `123`:
+Create the lab victim account and assign password `<LAB_PASSWORD_VICTIM>`:
 
 ```sh
 sudo adduser --disabled-password --gecos "" victim
-echo "victim:123" | sudo chpasswd
+echo "victim:<LAB_PASSWORD_VICTIM>" | sudo chpasswd
 ```
 
 ---
@@ -243,7 +245,7 @@ sudo dpkg -i splunk-*-linux-amd64.deb
 sudo /opt/splunk/bin/splunk start --accept-license
 ```
 
-*(Enter administrator credentials, e.g., user: `Administrator` / password: `YourPassword`)*.
+*(Enter administrator credentials, e.g., user: `Administrator` / password: `<SPLUNK_ADMIN_PASSWORD>`)*.
 
 ### Step 4.3: Configure Systemd Persistence
 
@@ -282,7 +284,7 @@ sudo dpkg -i splunkforwarder-*-linux-amd64.deb
 sudo /opt/splunkforwarder/bin/splunk start --accept-license
 ```
 
-*(Set local forwarder admin user: `analyst` / password: `YourPassword`)*.
+*(Set local forwarder admin user: `analyst` / password: `<SPLUNK_ADMIN_PASSWORD>`)*.
 
 ### Step 5.2: Configure File Permissions & Forwarding Target
 
@@ -295,8 +297,8 @@ sudo usermod -aG adm splunkfwd
 ### Step 5.3: Add Forward-Server and Log Monitor
 
 ```sh
-sudo /opt/splunkforwarder/bin/splunk add forward-server 192.168.10.20:9997 -auth analyst:YourPassword
-sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/auth.log -sourcetype linux_secure -index main -auth analyst:YourPassword
+sudo /opt/splunkforwarder/bin/splunk add forward-server 192.168.10.20:9997 -auth analyst:<SPLUNK_ADMIN_PASSWORD>
+sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/auth.log -sourcetype linux_secure -index main -auth analyst:<SPLUNK_ADMIN_PASSWORD>
 sudo /opt/splunkforwarder/bin/splunk restart
 ```
 
@@ -347,7 +349,7 @@ sudo auditctl -l
 ### Step 6.3: Monitor Audit Logs in Splunk Forwarder
 
 ```sh
-sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/audit/audit.log -sourcetype linux_audit -index main -auth analyst:YourPassword
+sudo /opt/splunkforwarder/bin/splunk add monitor /var/log/audit/audit.log -sourcetype linux_audit -index main -auth analyst:<SPLUNK_ADMIN_PASSWORD>
 sudo /opt/splunkforwarder/bin/splunk restart
 ```
 
@@ -392,9 +394,9 @@ sudo apt-get update && sudo apt-get install -y nmap hydra netcat-traditional
 cat << 'EOF' > passwords.txt
 admin123
 password
-123
+<LAB_PASSWORD_VICTIM>
 124326
-3006
+<LAB_PASSWORD_ITADMIN>
 1234
 EOF
 ```
@@ -698,7 +700,7 @@ nmap -Pn -p 22 192.168.10.10 && hydra -l victim -P passwords.txt ssh://192.168.1
 
 ```sh
 ssh victim@192.168.10.10
-# (Password: 123)
+# (Password: <LAB_PASSWORD_VICTIM>)
 
 # 1. System Discovery
 whoami
