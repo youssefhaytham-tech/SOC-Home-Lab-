@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOC Lab | Attack, Detect, Investigate</title>
+<style>
+:root{--bg:#070b14;--panel:#0e1626;--line:#1e2d47;--tx:#e6edf7;--mut:#8a9bb8;--cy:#22d3ee;--rd:#ff4d6d;--or:#ffa94d;--gr:#3ddc97;--pu:#a78bfa;--bl:#4c8dff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Inter,system-ui,sans-serif;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(900px 500px at 85% -10%,#12315a55,transparent),radial-gradient(700px 500px at -10% 110%,#3b0f3a44,transparent),linear-gradient(#ffffff06 1px,transparent 1px) 0 0/100% 44px;pointer-events:none}
+.slide{position:absolute;inset:0;padding:5vh 6vw 7vh;display:none;flex-direction:column}
+.slide{zoom:1.22}.slide.on{display:flex;animation:in .45s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tag{font:600 1.5vh/1 ui-monospace,Consolas,monospace;color:var(--cy);letter-spacing:.25em;text-transform:uppercase;margin-bottom:1.4vh}
+h1{font-size:7.4vh;line-height:1.02;letter-spacing:-.02em}
+h2{font-size:4.6vh;line-height:1.1;letter-spacing:-.01em;margin-bottom:2.4vh}
+h2 em{font-style:normal;color:var(--cy)}
+p.lead{font-size:2.5vh;color:var(--mut);max-width:70vw;line-height:1.45}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.grid{display:grid;gap:1.6vh 1.4vw}
+.card{background:linear-gradient(180deg,#111c31,#0c1424);border:1px solid var(--line);border-radius:14px;padding:2vh 1.4vw;position:relative}
+.card h3{font-size:2.1vh;margin-bottom:.8vh}
+.card p,.card li{font-size:1.75vh;color:var(--mut);line-height:1.4}
+.card .big{font-size:5.4vh;font-weight:800;letter-spacing:-.02em}
+.pill{display:inline-block;font:600 1.4vh ui-monospace,Consolas,monospace;padding:.35vh .8vw;border-radius:99px;border:1px solid currentColor;margin:.3vh .3vw .3vh 0}
+.c-cy{color:var(--cy)}.c-rd{color:var(--rd)}.c-or{color:var(--or)}.c-gr{color:var(--gr)}.c-pu{color:var(--pu)}.c-bl{color:var(--bl)}
+.hud{position:fixed;left:0;right:0;bottom:0;height:5vh;display:flex;align-items:center;justify-content:space-between;padding:0 6vw;font:1.4vh ui-monospace,Consolas,monospace;color:var(--mut);z-index:5}
+.bar{position:fixed;top:0;left:0;height:.6vh;background:linear-gradient(90deg,var(--cy),var(--pu),var(--rd));z-index:6;transition:width .3s}
+.term{background:#05080f;border:1px solid var(--line);border-radius:12px;font:1.75vh/1.6 ui-monospace,Consolas,monospace;padding:2vh 1.4vw;color:#b8c7e0}
+.term .p{color:var(--gr)}.term .r{color:var(--rd)}.term .o{color:var(--or)}.term .c{color:var(--cy)}
+svg text{font-family:"Segoe UI",system-ui,sans-serif}
+.chev{display:flex;gap:.5vw}
+.chev>div{flex:1;padding:2vh .9vw 2vh 1.6vw;background:#101b30;border:1px solid var(--line);clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%,6% 50%);text-align:left}
+.chev b{display:block;font-size:2vh;margin-bottom:.6vh}
+.chev span{font-size:1.5vh;color:var(--mut);line-height:1.35;display:block}
+.chev small{font:700 1.3vh ui-monospace,Consolas,monospace;display:block;margin-bottom:.5vh}
+table{border-collapse:collapse;width:100%;font-size:1.75vh}
+th{font:600 1.4vh ui-monospace,Consolas,monospace;color:var(--cy);text-transform:uppercase;letter-spacing:.12em;text-align:left;padding:1.2vh .8vw;border-bottom:1px solid var(--line)}
+td{padding:1.1vh .8vw;border-bottom:1px solid #16233a;color:#c9d6ea;vertical-align:top}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.blink{animation:pulse 1.6s infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.flow{stroke-dasharray:8 6;animation:dash 1s linear infinite}
+
+.fill{padding-bottom:8vh}
+.fill table{font-size:2.05vh}.fill th{font-size:1.5vh;padding:1.2vh .9vw}.fill td{padding:1.25vh .9vw}.fill.s10 .card{padding:1.3vh 1.2vw}.fill.s9 .card{padding:1.2vh 1.2vw}.fill.s9 .card p{font-size:1.8vh}.fill.s9 .card h3{font-size:2.3vh!important}.fill.s9 .card h3{font-size:2.2vh;margin-bottom:.4vh}.fill.s9 table{font-size:1.8vh}.fill.s9 td{padding:.7vh .9vw}.fill.s9 th{padding:.8vh .9vw}.fill.s13 .card p{font-size:2.3vh}.fill.s13 .card h3{font-size:3vh}.fill.s13 .card{padding:2.4vh 1.2vw}.fill.s15 .card p{font-size:2.35vh}.fill.s15 .card h3{font-size:3vh}.fill.s15 .card{padding:2.3vh 1.4vw}.fill.s9 td{padding:1vh .9vw!important}.fill.s11 td{padding:1.1vh .9vw}
+.fill .card p,.fill .card li{font-size:2vh}.fill.s10 .card p{font-size:1.9vh}.fill.s9 .big,.fill.s9 .card .big{font-size:3.6vh}.fill.s9 h2{margin-bottom:1.2vh}.fill .card h3{font-size:2.7vh;margin-bottom:1.2vh}
+.fill .tbl{flex:1;display:flex;flex-direction:column}
+.stretch{flex:1;grid-auto-rows:1fr}
+.fill .pill{font-size:1.8vh}
+.fill .mono.k{font-size:1.7vh}
+.fill .chev>div{padding:2.6vh .9vw 2.6vh 1.8vw}.fill .chev b{font-size:2.8vh;margin-bottom:1vh}.fill .chev span{font-size:2vh}.fill .chev small{font-size:1.7vh}
+.wire{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lbl rect{fill:#0a1020;stroke:#2a3d62}
+.chev.compact>div{padding:1.5vh .8vw 1.5vh 1.7vw;min-height:21vh;display:flex;flex-direction:column;justify-content:flex-start}
+.chev.compact b{font-size:2.2vh!important;margin-bottom:.7vh!important}
+.chev.compact span{font-size:1.75vh!important}
+.chev.compact small{font-size:1.3vh!important;margin-bottom:.6vh}
+.fill.s7 table{font-size:2vh}.fill.s7 td{padding:1.5vh .9vw}.fill.s7 .chev>div{padding:1.4vh .9vw 1.4vh 1.6vw}.fill.s7 .chev b{font-size:2.2vh;margin:0}.fill.s9 .card h3{margin-bottom:.8vh}
+.les .card{padding:1.7vh 1.1vw}
+.les .card h3{font-size:2vh;margin-bottom:.7vh}
+.les .card p{font-size:1.7vh;line-height:1.38}
+.les .card .ls{font-size:1.8vh;color:var(--tx);line-height:1.35;margin-top:1vh;padding-top:.9vh;border-top:1px solid var(--line)}
+.les .card .ls b{color:var(--or);font:700 1.35vh ui-monospace,Consolas,monospace;letter-spacing:.14em;display:block;margin-bottom:.5vh}
+
+</style></head><body>
+<div class="bar" id="bar"></div>
+
+<!-- 1 -->
+<section class="slide on" style="justify-content:center">
+ <div class="tag">// SOC Lab &nbsp;·&nbsp; Project briefing</div>
+ <h1>Attack it.<br><span class="c-cy">Detect it.</span> <span class="c-rd">Investigate it.</span></h1>
+ <p class="lead" style="margin-top:3vh">SOC Lab is an enterprise-style lab: a firewall with a network IDS, a SIEM, endpoint auditing, and a live attacker. Every attack stage is mapped to ATT&amp;CK, the Cyber Kill Chain and the NIST incident response lifecycle.</p>
+ <div style="margin-top:4vh"><span class="pill c-cy">OPNsense</span><span class="pill c-pu">Suricata NIDS</span><span class="pill c-or">Splunk Enterprise 10.6</span><span class="pill c-gr">auditd</span><span class="pill c-rd">Nmap + Hydra</span><span class="pill c-bl">Debian 13</span><span class="pill c-cy">VirtualBox</span></div>
+ <div style="margin-top:4.5vh"><div class="mono c-cy" style="font-size:1.5vh;letter-spacing:.25em;margin-bottom:1.4vh">TEAM</div>
+  <div style="display:grid;grid-template-columns:max-content;gap:0.8vh;font-size:2.2vh;color:var(--tx)"><span>Youssef Haytham Mohamed Ahmed</span><span>Mahmoud Tarek Mahmoud Mohamed</span><span>Mostafa Ahmed Faragalla</span><span>Ahmed Mohamed Abdelaziem Mohamed</span><span>Mrwan Nabeeh Abdelwahab</span></div></div>
+ <div class="mono" style="position:absolute;right:6vw;bottom:9vh;color:var(--mut);font-size:1.6vh">Use ← → or Space to move &nbsp;·&nbsp; F for fullscreen</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+ <div class="tag">01 · The mission</div>
+ <h2>One question: <em>would a SOC have seen this?</em></h2>
+ <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:1vh">
+  <div class="card"><div class="big c-cy">4</div><h3>Virtual machines</h3><p>OPNsense, SSH target, Splunk SIEM, attacker</p></div>
+  <div class="card"><div class="big c-pu">3</div><h3>Telemetry sources</h3><p>Network (Suricata), auth log, kernel audit</p></div>
+  <div class="card"><div class="big c-or">6</div><h3>SPL detections</h3><p>Saved as 4 real-time alerts plus a dashboard</p></div>
+  <div class="card"><div class="big c-rd">5</div><h3>Attack stages</h3><p>Recon to file tampering, each one detected</p></div>
+ </div>
+ <div class="card" style="margin-top:2.6vh"><h3 class="c-cy">Goal, in plain words</h3><p style="font-size:2.1vh">Build a realistic network, attack the one exposed service the way a real intruder would, and prove every step leaves a trace that an analyst can alert on, pivot through, and explain.</p></div>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:2vh">
+  <div class="card"><h3>Build</h3><p>Segmented network, static addressing, least-privilege firewall</p></div>
+  <div class="card"><h3>Attack</h3><p>Controlled scan, brute force, login, discovery, tampering</p></div>
+  <div class="card"><h3>Defend</h3><p>Detection rules, alerts, dashboard, investigation</p></div>
+ </div>
+</section>
+
+<!-- 3 architecture -->
+<section class="slide">
+ <div class="tag">02 · Architecture</div>
+ <h2>Two zones. <em>One firewall</em> in the middle.</h2>
+ <svg viewBox="0 0 1200 560" style="width:100%;flex:1;min-height:0">
+  <defs>
+   <marker id="m-red" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1L13 7L1 13z" fill="#ff4d6d"/></marker>
+   <marker id="m-or" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1L13 7L1 13z" fill="#ffa94d"/></marker>
+   <marker id="m-gr" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1L13 7L1 13z" fill="#3ddc97"/></marker>
+   <marker id="m-bl" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1L13 7L1 13z" fill="#4c8dff"/></marker>
+  </defs>
+
+  <!-- zones -->
+  <rect x="20" y="180" width="250" height="300" rx="16" fill="#2a0f1c" stroke="#ff4d6d" stroke-width="1.5"/>
+  <text x="145" y="214" fill="#ff4d6d" font-size="15" font-weight="700" text-anchor="middle">ATTACK-LAN</text>
+  <text x="145" y="235" fill="#8a9bb8" font-size="12" text-anchor="middle">Internal network 10.10.10.0/24</text>
+  <rect x="55" y="272" width="180" height="120" rx="12" fill="#0e1626" stroke="#ff4d6d"/>
+  <text x="145" y="310" fill="#fff" font-size="17" font-weight="700" text-anchor="middle">Attacker VM</text>
+  <text x="145" y="333" fill="#8a9bb8" font-size="13" text-anchor="middle" font-family="monospace">10.10.10.10</text>
+  <text x="145" y="356" fill="#8a9bb8" font-size="12" text-anchor="middle">Debian 13 · Nmap · Hydra</text>
+
+  <rect x="430" y="200" width="310" height="250" rx="16" fill="#0e1f38" stroke="#22d3ee" stroke-width="2"/>
+  <text x="585" y="238" fill="#22d3ee" font-size="20" font-weight="800" text-anchor="middle">OPNsense</text>
+  <text x="585" y="262" fill="#8a9bb8" font-size="13" text-anchor="middle">Firewall + Suricata NIDS (IDS mode)</text>
+  <text x="585" y="306" fill="#e6edf7" font-size="13" text-anchor="middle" font-family="monospace">em2 OPT1 · 10.10.10.1</text>
+  <text x="585" y="330" fill="#e6edf7" font-size="13" text-anchor="middle" font-family="monospace">em1 LAN · 192.168.10.1</text>
+  <text x="585" y="354" fill="#e6edf7" font-size="13" text-anchor="middle" font-family="monospace">em0 WAN · NAT 10.0.2.15</text>
+  <text x="585" y="402" fill="#ffa94d" font-size="12" text-anchor="middle">monitors em1 + em2 · ships alerts by syslog</text>
+
+  <rect x="515" y="48" width="140" height="44" rx="22" fill="#101b30" stroke="#4c8dff"/>
+  <text x="585" y="76" fill="#4c8dff" font-size="14" font-weight="700" text-anchor="middle">INTERNET (NAT)</text>
+
+  <rect x="925" y="70" width="255" height="470" rx="16" fill="#0c1d33" stroke="#4c8dff" stroke-width="1.5"/>
+  <text x="1052" y="102" fill="#4c8dff" font-size="15" font-weight="700" text-anchor="middle">SOC-LAN</text>
+  <text x="1052" y="122" fill="#8a9bb8" font-size="12" text-anchor="middle">Host-only 192.168.10.0/24</text>
+
+  <rect x="950" y="140" width="205" height="100" rx="10" fill="#0e1626" stroke="#ff4d6d"/>
+  <text x="1052" y="170" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">SSH Server (target)</text>
+  <text x="1052" y="192" fill="#8a9bb8" font-family="monospace" font-size="12" text-anchor="middle">192.168.10.10</text>
+  <text x="1052" y="215" fill="#8a9bb8" font-size="12" text-anchor="middle">rsyslog · auditd · Forwarder</text>
+
+  <rect x="950" y="288" width="205" height="100" rx="10" fill="#0e1626" stroke="#ffa94d"/>
+  <text x="1052" y="318" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Splunk SIEM</text>
+  <text x="1052" y="340" fill="#8a9bb8" font-family="monospace" font-size="12" text-anchor="middle">192.168.10.20 · :8000</text>
+  <text x="1052" y="363" fill="#8a9bb8" font-size="12" text-anchor="middle">TCP 9997 · UDP 1514</text>
+
+  <rect x="950" y="425" width="205" height="95" rx="10" fill="#0e1626" stroke="#3ddc97"/>
+  <text x="1052" y="455" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Host PC (analyst)</text>
+  <text x="1052" y="477" fill="#8a9bb8" font-family="monospace" font-size="12" text-anchor="middle">192.168.10.2</text>
+  <text x="1052" y="499" fill="#8a9bb8" font-size="11.5" text-anchor="middle">Browser to OPNsense + Splunk</text>
+
+  <!-- wires: soft underlay then the line -->
+  <path class="wire" d="M585 92V200" stroke="#4c8dff" stroke-width="2.5" stroke-dasharray="3 7" marker-end="url(#m-bl)"/>
+  <circle cx="585" cy="94" r="5" fill="#4c8dff"/>
+  <text x="600" y="150" fill="#8a9bb8" font-size="11" font-family="monospace">NAT 10.0.2.15</text>
+
+  <path class="wire" d="M235 332H430" stroke="#ff4d6d" stroke-width="10" opacity=".13"/>
+  <path class="wire flow" d="M235 332H430" stroke="#ff4d6d" stroke-width="3.5" marker-end="url(#m-red)"/>
+  <circle cx="235" cy="332" r="5" fill="#ff4d6d"/>
+  <g class="lbl" font-size="12" text-anchor="middle">
+   <rect x="284" y="284" width="140" height="42" rx="12"/><text x="354" y="302" fill="#ff4d6d">TCP 22 allowed</text><text x="354" y="320" fill="#ff4d6d">+ logged</text>
+  </g>
+
+  <path class="wire" d="M430 400H352" stroke="#ff4d6d" stroke-width="2.5" stroke-dasharray="2 7" opacity=".85"/>
+  <g stroke="#ff4d6d" stroke-width="2.5" stroke-linecap="round"><line x1="344" y1="393" x2="354" y2="403"/><line x1="354" y1="393" x2="344" y2="403"/></g>
+  <g class="lbl" font-size="12" text-anchor="middle">
+   <rect x="286" y="414" width="152" height="26" rx="13"/><text x="362" y="432" fill="#ff4d6d">blocked by policy</text>
+  </g>
+
+  <path class="wire" d="M740 250C810 250 830 190 950 190" stroke="#ff4d6d" stroke-width="10" opacity=".13"/>
+  <path class="wire flow" d="M740 250C810 250 830 190 950 190" stroke="#ff4d6d" stroke-width="3.5" marker-end="url(#m-red)"/>
+  <circle cx="740" cy="250" r="5" fill="#ff4d6d"/>
+
+  <path class="wire" d="M740 320C820 320 850 330 950 330" stroke="#ffa94d" stroke-width="10" opacity=".13"/>
+  <path class="wire flow" d="M740 320C820 320 850 330 950 330" stroke="#ffa94d" stroke-width="3.5" marker-end="url(#m-or)"/>
+  <circle cx="740" cy="320" r="5" fill="#ffa94d"/>
+
+  <path class="wire" d="M1052 240V288" stroke="#ffa94d" stroke-width="2.5" marker-end="url(#m-or)"/>
+
+  <path class="wire" d="M950 470C860 470 830 430 740 430" stroke="#3ddc97" stroke-width="10" opacity=".13"/>
+  <path class="wire flow" d="M950 470C860 470 830 430 740 430" stroke="#3ddc97" stroke-width="3" marker-end="url(#m-gr)"/>
+  <circle cx="950" cy="470" r="5" fill="#3ddc97"/>
+
+  <path class="wire" d="M1120 425V388" stroke="#3ddc97" stroke-width="10" opacity=".13"/>
+  <path class="wire flow" d="M1120 425V388" stroke="#3ddc97" stroke-width="3" marker-end="url(#m-gr)"/>
+  <circle cx="1120" cy="425" r="5" fill="#3ddc97"/>
+
+  <g class="lbl" font-size="12" text-anchor="middle">
+   <rect x="985" y="397" width="110" height="22" rx="11"/><text x="1040" y="413" fill="#3ddc97">HTTPS :8000</text>
+  </g>
+
+  <g class="lbl" font-size="12" text-anchor="middle">
+   <rect x="750" y="350" width="176" height="24" rx="12"/><text x="838" y="367" fill="#ffa94d">Suricata + firewall logs</text>
+   <rect x="786" y="396" width="118" height="24" rx="12"/><text x="845" y="413" fill="#3ddc97">HTTPS GUI</text>
+   <rect x="980" y="252" width="144" height="22" rx="11"/><text x="1052" y="268" fill="#ffa94d" font-size="11">auth.log + audit.log</text>
+  </g>
+ </svg>
+ <p style="color:var(--mut);font-size:1.7vh">Static addressing everywhere. Host-only DHCP is off so every host keeps a known IP, which makes log correlation reliable.</p>
+</section>
+
+<!-- 4 firewall -->
+<section class="slide">
+ <div class="tag">03 · Containment by design</div>
+ <h2>Firewall policy: <em>first match wins</em></h2>
+ <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
+  <div class="card"><h3 class="c-cy mono" style="font-size:1.8vh">ATTACKLAN (OPT1)</h3>
+  <table><tr><th>#</th><th>Action</th><th>Source</th><th>Destination</th><th>Port</th></tr>
+  <tr><td>1</td><td class="c-gr"><b>PASS</b></td><td class="mono">10.10.10.10</td><td class="mono">192.168.10.10</td><td>TCP 22 · logged</td></tr>
+  <tr><td>2</td><td class="c-rd"><b>BLOCK</b></td><td>ATTACKLAN net</td><td>This firewall</td><td>any</td></tr>
+  <tr><td>3</td><td class="c-rd"><b>BLOCK</b></td><td>ATTACKLAN net</td><td class="mono">192.168.10.0/24</td><td>any</td></tr></table>
+  <h3 class="c-cy mono" style="font-size:1.8vh;margin-top:2.4vh">LAN</h3>
+  <table><tr><th>#</th><th>Action</th><th>Source</th><th>Destination</th><th>Why</th></tr>
+  <tr><td>1</td><td class="c-rd"><b>BLOCK</b></td><td>LAN net</td><td class="mono">10.10.10.0/24</td><td>No reverse shells</td></tr></table></div>
+  <div class="grid">
+   <div class="card" style="border-color:#ffa94d66"><h3 class="c-or">Why the order matters</h3><p>A broad block once sat above the SSH pass rule, so Nmap reported port 22 as filtered. Moving the specific PASS to the top fixed it. First match wins, in order.</p></div>
+   <div class="card"><h3 class="c-gr">Exactly one hole</h3><p>The attacker can reach one host on one port. Everything else, including the firewall itself, is dropped. The target has to be reachable or there is nothing to detect.</p></div>
+   <div class="card"><h3 class="c-rd">No way back</h3><p>SOC-LAN cannot initiate to the attack network, so a compromised host can't call out to it.</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- 5 pipelines -->
+<section class="slide">
+ <div class="tag">04 · Visibility</div>
+ <h2>Three telemetry pipelines, <em>one SIEM</em></h2>
+ <div class="grid" style="grid-template-columns:1fr;gap:2.2vh">
+  <div class="card" style="display:grid;grid-template-columns:15vw 1fr;gap:1.4vw;align-items:center"><div><div class="mono c-pu" style="font-size:1.4vh">NETWORK</div><b style="font-size:2.4vh">Suricata NIDS</b></div>
+   <div class="mono" style="font-size:1.75vh;color:#b8c7e0">Packets on em1 + em2 <span class="c-cy">→</span> ET Open rules + custom SID 1000001/2 <span class="c-cy">→</span> OPNsense syslog <span class="c-cy">→</span> <span class="c-or">UDP 1514</span> <span class="c-cy">→</span> Splunk</div></div>
+  <div class="card" style="display:grid;grid-template-columns:15vw 1fr;gap:1.4vw;align-items:center"><div><div class="mono c-or" style="font-size:1.4vh">AUTHENTICATION</div><b style="font-size:2.4vh">auth.log</b></div>
+   <div class="mono" style="font-size:1.75vh;color:#b8c7e0">sshd via rsyslog <span class="c-cy">→</span> Universal Forwarder (sourcetype linux_secure) <span class="c-cy">→</span> <span class="c-or">TCP 9997</span> <span class="c-cy">→</span> Splunk</div></div>
+  <div class="card" style="display:grid;grid-template-columns:15vw 1fr;gap:1.4vw;align-items:center"><div><div class="mono c-gr" style="font-size:1.4vh">ENDPOINT KERNEL</div><b style="font-size:2.4vh">auditd</b></div>
+   <div class="mono" style="font-size:1.75vh;color:#b8c7e0">Rules keyed <span class="c-gr">discovery_cmds · sudo_exec · shadow_access · sudoers_tampering</span> <span class="c-cy">→</span> audit.log (sourcetype linux_audit) <span class="c-cy">→</span> Forwarder <span class="c-cy">→</span> Splunk</div></div>
+ </div>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:2.4vh">
+  <div class="card"><h3 class="c-cy">Network sees</h3><p>The scan and the SSH flood, even before login</p></div>
+  <div class="card"><h3 class="c-or">Auth log sees</h3><p>Who failed, who succeeded, from where</p></div>
+  <div class="card"><h3 class="c-gr">Kernel sees</h3><p>What the intruder did after getting in</p></div>
+ </div>
+</section>
+
+<!-- 6 frameworks -->
+<section class="slide">
+ <div class="tag">05 · Three lenses on the same attack</div>
+ <h2>One incident, <em>three frameworks</em></h2>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr);flex:none">
+  <div class="card" style="border-top:3px solid var(--rd)"><div class="mono c-rd" style="font-size:1.4vh">ATTACKER VIEW · HOW</div><h3 style="font-size:3vh;margin:1vh 0">MITRE ATT&amp;CK</h3><p style="font-size:2vh">Names the exact tactics and techniques used, so every detection gets a common label that other teams understand.</p><p style="margin-top:2vh" class="mono">Output: technique IDs per stage</p></div>
+  <div class="card" style="border-top:3px solid var(--or)"><div class="mono c-or" style="font-size:1.4vh">ATTACKER VIEW · WHEN</div><h3 style="font-size:3vh;margin:1vh 0">Cyber Kill Chain</h3><p style="font-size:2vh">Orders the intrusion into seven phases. Breaking any one phase breaks the attack, so it shows where defences stack up.</p><p style="margin-top:2vh" class="mono">Output: coverage per phase</p></div>
+  <div class="card" style="border-top:3px solid var(--cy)"><div class="mono c-cy" style="font-size:1.4vh">DEFENDER VIEW · WHAT NEXT</div><h3 style="font-size:3vh;margin:1vh 0">NIST IR lifecycle</h3><p style="font-size:2vh">Describes what the analyst does, in four phases: prepare, detect and analyse, contain and recover, then learn.</p><p style="margin-top:2vh" class="mono">Output: response actions</p></div>
+ </div>
+
+ <div class="card" style="margin-top:2.4vh;flex:1;display:flex;flex-direction:column;padding:2.2vh 1.4vw">
+  <h3 class="mono c-cy" style="font-size:1.7vh;letter-spacing:.15em">SAME ATTACK, THREE LABELS</h3>
+  <div style="flex:1;display:grid;grid-template-columns:11vw repeat(5,1fr);grid-template-rows:repeat(4,1fr);gap:.9vh .6vw;align-items:stretch;margin-top:1vh;font-size:1.9vh">
+   <div></div>
+   <div class="mono" style="color:var(--mut);text-align:center;font-size:1.6vh">1 RECON</div><div class="mono" style="color:var(--mut);text-align:center;font-size:1.6vh">2 BRUTE FORCE</div><div class="mono" style="color:var(--mut);text-align:center;font-size:1.6vh">3 ACCESS</div><div class="mono" style="color:var(--mut);text-align:center;font-size:1.6vh">4 DISCOVERY + SUDO</div><div class="mono" style="color:var(--mut);text-align:center;font-size:1.6vh">5 TAMPERING</div>
+   <div class="c-rd" style="font-weight:700;display:flex;align-items:center">ATT&amp;CK</div>
+   <div style="background:#2a0f1c;border:1px solid #ff4d6d66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">T1595 · T1046</div><div style="background:#2a0f1c;border:1px solid #ff4d6d66;border-radius:8px;display:flex;align-items:center;justify-content:center">T1110.001</div><div style="background:#2a0f1c;border:1px solid #ff4d6d66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">T1078 · T1021.004</div><div style="background:#2a0f1c;border:1px solid #ff4d6d66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">T1082 · T1548.003</div><div style="background:#2a0f1c;border:1px solid #ff4d6d66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">T1003.008</div>
+   <div class="c-or" style="font-weight:700;display:flex;align-items:center">Kill Chain</div>
+   <div style="background:#2a1d0c;border:1px solid #ffa94d66;border-radius:8px;display:flex;align-items:center;justify-content:center">Reconnaissance</div><div style="background:#2a1d0c;border:1px solid #ffa94d66;border-radius:8px;display:flex;align-items:center;justify-content:center">Exploitation</div><div style="background:#2a1d0c;border:1px solid #ffa94d66;border-radius:8px;display:flex;align-items:center;justify-content:center">Exploitation</div><div style="background:#2a1d0c;border:1px solid #ffa94d66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">Actions on objectives</div><div style="background:#2a1d0c;border:1px solid #ffa94d66;border-radius:8px;display:flex;align-items:center;justify-content:center">Installation</div>
+   <div class="c-cy" style="font-weight:700;display:flex;align-items:center">Lifecycle</div>
+   <div style="background:#0c2230;border:1px solid #22d3ee66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">Detection &amp; analysis</div><div style="background:#0c2230;border:1px solid #22d3ee66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">Detection &amp; analysis</div><div style="background:#0c2230;border:1px solid #22d3ee66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">Detection &amp; analysis</div><div style="background:#0c2230;border:1px solid #22d3ee66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">Detection &amp; analysis</div><div style="background:#0c2230;border:1px solid #22d3ee66;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center">Post-incident review</div>
+  </div>
+ </div>
+</section>
+
+<!-- 7 scenario -->
+<section class="slide fill">
+ <div class="tag">06 · Scenario &nbsp;<span class="c-or">(assumed, not part of the lab)</span></div>
+ <h2>Before the first packet: <em>finding a way in</em></h2>
+ <div class="chev" style="margin-bottom:1.8vh">
+  <div style="border-top:3px solid var(--pu)"><small class="c-pu">1 · ASSUMED</small><b>Breach dump</b><span>A credential list from an unrelated breach circulates on a dark web forum</span></div>
+  <div style="border-top:3px solid var(--cy)"><small class="c-cy">2 · REAL</small><b>A name to try</b><span>The list includes the username <code class="mono c-cy">itadmin</code>, an account on the target</span></div>
+  <div style="border-top:3px solid var(--or)"><small class="c-or">3 · REAL</small><b>Wordlist</b><span>He keeps the common weak passwords as <code class="mono c-or">passwords.txt</code> (6 words)</span></div>
+  <div style="border-top:3px solid var(--rd)"><small class="c-rd">4 · REAL</small><b>Finding the door</b><span class="mono">nmap -Pn -p 22 192.168.10.10 → 22/tcp open</span></div>
+ </div>
+ <div class="grid" style="grid-template-columns:1.3fr 1fr;flex:1;align-items:stretch">
+  <div class="card"><h3 class="c-cy">What is real and what is assumed</h3>
+   <p style="font-size:2vh">The username <code class="mono">itadmin</code>, the wordlist and the Nmap scan are real artefacts of this lab. The breach-dump origin is the assumed part: it answers the question every replay begs, <i>why this server, why this account</i>, without pretending it was measured.</p>
+   <p style="margin-top:1.6vh;font-size:2vh">MITRE ATT&amp;CK calls gathering a victim's credentials from outside sources <span class="pill c-pu">T1589.001 · Gather Victim Identity Information: Credentials</span></p></div>
+  <div class="card" style="border-color:#ff4d6d88;background:linear-gradient(180deg,#2a0f1c,#140a12);display:flex;flex-direction:column;justify-content:center;text-align:center">
+   <div class="mono c-rd" style="font-size:1.7vh;letter-spacing:.18em">THIS IS WHERE THE ATTACK STARTS</div>
+   <div class="c-rd" style="font-size:6vh;line-height:1;margin-top:1vh">→</div>
+   <p style="margin-top:1vh;font-size:1.9vh">Next: the Kill Chain, phase by phase.</p></div>
+ </div>
+</section>
+
+<!-- 8 kill chain -->
+<section class="slide fill s7">
+ <div class="tag">07 · Lockheed Martin Cyber Kill Chain</div>
+ <h2>The attacker's view: <em>goal, tool, why it worked</em></h2>
+ <div class="chev" style="margin-bottom:1.6vh">
+  <div style="border-top:3px solid var(--cy)"><small class="c-cy">1</small><b>Recon</b></div>
+  <div style="border-top:3px solid var(--pu)"><small class="c-pu">2</small><b>Weaponize</b></div>
+  <div style="border-top:3px solid var(--bl)"><small class="c-bl">3</small><b>Delivery</b></div>
+  <div style="border-top:3px solid var(--or)"><small class="c-or">4</small><b>Exploit</b></div>
+  <div style="border-top:3px solid var(--rd)"><small class="c-rd">5</small><b>Install</b></div>
+  <div style="border-top:3px solid #555"><small style="color:#8a9bb8">6</small><b>C2</b></div>
+  <div style="border-top:3px solid var(--gr)"><small class="c-gr">7</small><b>Actions</b></div>
+ </div>
+ <table><tr><th>Phase</th><th>Attacker goal</th><th>Tool and exact flags</th><th>Why it worked</th></tr>
+ <tr><td class="c-cy">1 Recon</td><td>Find a way in</td><td class="mono">nmap -Pn -p 22 192.168.10.10</td><td>Port 22 open: the one allowed firewall rule</td></tr>
+ <tr><td class="c-pu">2 Weaponize</td><td>Get a guess list</td><td class="mono">passwords.txt (6 words)</td><td>Weak, common passwords</td></tr>
+ <tr><td class="c-bl">3 Delivery · 4 Exploit</td><td>Log in as a user</td><td class="mono">hydra -l itadmin -P passwords.txt ssh://192.168.10.10 -t 4</td><td>Password SSH enabled, weak password, no lockout</td></tr>
+ <tr><td class="c-rd">5 Install</td><td>Keep root access</td><td class="mono">sudo -l; touch /etc/sudoers.d/backdoor</td><td>Sudo rights too loose</td></tr>
+ <tr><td class="c-gr">7 Actions</td><td>Steal credential hashes</td><td class="mono">sudo cat /etc/shadow</td><td>Same sudo gap</td></tr>
+ <tr><td style="color:#8a9bb8">6 C2</td><td>Call home</td><td>Not simulated</td><td>Firewall blocks SOC-LAN to the attacker net</td></tr></table>
+</section>
+
+<!-- 9 attack replay -->
+<section class="slide">
+ <div class="tag">08 · Attack replay</div>
+ <h2>Five stages, <em>command by command</em></h2>
+ <div class="grid" style="grid-template-columns:1.15fr 1fr;flex:1;align-items:stretch">
+  <div class="term" id="term"></div>
+  <div class="grid" style="align-content:start" id="stages">
+   <div class="card" data-s="0"><h3 class="c-cy">1 · Reconnaissance</h3><p>Suricata flags the Nmap SYN scan</p></div>
+   <div class="card" data-s="1"><h3 class="c-or">2 · Brute force</h3><p>3+ failed passwords from one IP in Splunk</p></div>
+   <div class="card" data-s="2"><h3 class="c-rd">3 · Initial access</h3><p>Accepted password after failures</p></div>
+   <div class="card" data-s="3"><h3 class="c-pu">4 · Discovery + escalation</h3><p>auditd keys, "NOT in sudoers" log line</p></div>
+   <div class="card" data-s="4"><h3 class="c-rd">5 · File tampering</h3><p>Critical alert on shadow and sudoers</p></div>
+  </div>
+ </div>
+ <p class="mono" style="color:var(--mut);font-size:1.5vh;margin-top:1.4vh">Press R to replay the terminal.</p>
+</section>
+
+<!-- 10 detections -->
+<section class="slide fill s10">
+ <div class="tag">09 · Detection engineering</div>
+ <h2>Six Splunk searches, <em>each with an ATT&amp;CK tag</em></h2>
+ <div class="grid stretch" style="grid-template-columns:repeat(3,1fr)">
+  <div class="card"><span class="pill c-or">T1110.001</span><h3>SSH brute force</h3><p class="mono" style="font-size:1.8vh;margin-top:1vh">"Failed password" | stats count by src_ip, user | where count&gt;=3</p></div>
+  <div class="card"><span class="pill c-rd">T1078</span><h3>Account compromise</h3><p class="mono" style="font-size:1.8vh;margin-top:1vh">failures&gt;=3 AND successes&gt;=1 for the same src_ip and user</p></div>
+  <div class="card"><span class="pill c-pu">T1082 · T1033</span><h3>Discovery binaries</h3><p class="mono" style="font-size:1.8vh;margin-top:1vh">key="discovery_cmds" | dedup comm</p></div>
+  <div class="card"><span class="pill c-pu">T1548.003</span><h3>Unauthorized sudo</h3><p class="mono" style="font-size:1.8vh;margin-top:1vh">"NOT in sudoers" | rex user, command, pwd</p></div>
+  <div class="card"><span class="pill c-rd">T1003.008</span><h3>File integrity</h3><p class="mono" style="font-size:1.8vh;margin-top:1vh">key="sudoers_tampering" OR key="shadow_access"</p></div>
+  <div class="card"><span class="pill c-cy">T1595 · T1046</span><h3>Suricata alerts</h3><p class="mono" style="font-size:1.8vh;margin-top:1vh">host="192.168.10.1" "suricata" | rex alert_details</p></div>
+ </div>
+ <div class="card" style="margin-top:2.4vh"><h3 class="c-cy">Four saved as real-time alerts</h3>
+  <span class="pill c-rd">SSH Brute Force · High</span><span class="pill c-rd">Unauthorized Sudo · High</span><span class="pill c-or">Discovery Commands · Medium</span><span class="pill c-rd">File Tampering · Critical</span>
+  <p style="margin-top:.8vh">Trigger: results &gt; 0, per result, action: Triggered Alerts. Splunk's bell icon is for system messages, so security alerts live under Activity.</p></div>
+</section>
+
+<!-- 12 NIST lifecycle -->
+<section class="slide fill">
+ <div class="tag">10 · NIST SP 800-61r2 · Incident response lifecycle</div>
+ <h2 style="margin-bottom:1.8vh">Four phases, <em>one loop</em></h2>
+ <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:1vw;margin-bottom:2.4vh">
+  <div class="card" style="border-top:3px solid var(--cy);padding:1.2vh 1.1vw"><div class="mono c-cy" style="font-size:1.4vh">PHASE 1</div><b style="font-size:2.4vh">Preparation</b><p style="margin-top:.8vh;font-size:1.6vh">Everything ready before the first alert</p></div>
+  <div class="card" style="border-top:3px solid var(--or);padding:1.2vh 1.1vw"><div class="mono c-or" style="font-size:1.4vh">PHASE 2</div><b style="font-size:2.4vh">Detection &amp; Analysis</b><p style="margin-top:.8vh;font-size:1.6vh">Is it real, and what was touched?</p></div>
+  <div class="card" style="border-top:3px solid var(--rd);padding:1.2vh 1.1vw"><div class="mono c-rd" style="font-size:1.4vh">PHASE 3</div><b style="font-size:2.4vh">Containment, Eradication &amp; Recovery</b><p style="margin-top:.8vh;font-size:1.6vh">Stop it, remove it, restore</p></div>
+  <div class="card" style="border-top:3px solid var(--gr);padding:1.2vh 1.1vw"><div class="mono c-gr" style="font-size:1.4vh">PHASE 4</div><b style="font-size:2.4vh">Post-Incident Activity</b><p style="margin-top:.8vh;font-size:1.6vh">Learn, then change the build</p></div>
+ </div>
+ <table style="font-size:2vh">
+ <tr><th style="width:15vw">Phase</th><th style="width:44%">What NIST SP 800-61 asks for</th><th>In this lab</th></tr>
+ <tr><td><b class="c-cy">Preparation</b></td><td>IR plan, roles, contacts, jump kit, logging and monitoring, all tested before the first alert</td><td>Segmented lab, three log sources, auditd rules, six detections, four alerts</td></tr>
+ <tr><td><b class="c-or">Detection &amp; Analysis</b></td><td>Validate the event, true or false positive, scope the hosts and accounts, preserve evidence</td><td>Five pivots, one timeline, verdict: true positive</td></tr>
+ <tr><td><b class="c-rd">Containment, Eradication &amp; Recovery</b></td><td>Stop the spread, remove the artefact, reset credentials, restore and monitor for return</td><td>Playbook only: isolate the target, block the source IP, delete the file, reset the password</td></tr>
+ <tr><td><b class="c-gr">Post-Incident Activity</b></td><td>Lessons learned, what worked and what didn't, cost and metrics, updates to the plan</td><td>Six lessons from the attack, each tied to the stage it would stop</td></tr>
+ </table>
+ <p class="lead" style="margin-top:2.4vh;font-size:2.1vh">Phase 4 feeds phase 1: every lesson becomes a build change, a new detection or a better alert. The lab runs phases 1, 2 and 4 end to end. Phase 3 is a playbook, not executed, because the target is a disposable VM.</p>
+</section>
+
+<!-- 13 investigation -->
+<section class="slide fill s13">
+ <div class="tag">11 · Investigation walkthrough</div>
+ <h2>Five pivots to a <em>verdict</em></h2>
+ <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:1vw;flex:1">
+  <div class="card"><div class="mono c-cy" style="font-size:1.4vh">PIVOT 1</div><h3>Suricata alert</h3><p>Scan from 10.10.10.10 to 192.168.10.10:22. Source is now the suspect.</p><div class="mono" style="margin-top:2vh;padding-top:1.4vh;border-top:1px solid var(--line);font-size:1.7vh;color:var(--cy)">Suricata via syslog</div><div class="mono" style="margin-top:.8vh;font-size:1.6vh;color:var(--mut)">SID 1000002</div></div>
+  <div class="card"><div class="mono c-or" style="font-size:1.4vh">PIVOT 2</div><h3>Failures by IP</h3><p>Same source, 3+ failed logins for user victim.</p><div class="mono" style="margin-top:2vh;padding-top:1.4vh;border-top:1px solid var(--line);font-size:1.7vh;color:var(--cy)">linux_secure</div><div class="mono" style="margin-top:.8vh;font-size:1.6vh;color:var(--mut)">"Failed password" | stats by src_ip</div></div>
+  <div class="card"><div class="mono c-rd" style="font-size:1.4vh">PIVOT 3</div><h3>Success after failures</h3><p>Accepted password. The account is compromised.</p><div class="mono" style="margin-top:2vh;padding-top:1.4vh;border-top:1px solid var(--line);font-size:1.7vh;color:var(--cy)">linux_secure</div><div class="mono" style="margin-top:.8vh;font-size:1.6vh;color:var(--mut)">"Accepted password" same src_ip</div></div>
+  <div class="card"><div class="mono c-pu" style="font-size:1.4vh">PIVOT 4</div><h3>Host activity</h3><p>auditd shows whoami, id, uname, then sudo attempts.</p><div class="mono" style="margin-top:2vh;padding-top:1.4vh;border-top:1px solid var(--line);font-size:1.7vh;color:var(--cy)">linux_audit</div><div class="mono" style="margin-top:.8vh;font-size:1.6vh;color:var(--mut)">key=discovery_cmds · sudo_exec</div></div>
+  <div class="card"><div class="mono c-rd" style="font-size:1.4vh">PIVOT 5</div><h3>Integrity</h3><p>Shadow read, new file in sudoers.d.</p><div class="mono" style="margin-top:2vh;padding-top:1.4vh;border-top:1px solid var(--line);font-size:1.7vh;color:var(--cy)">linux_audit</div><div class="mono" style="margin-top:.8vh;font-size:1.6vh;color:var(--mut)">key=shadow_access · sudoers_tampering</div></div>
+ </div>
+ <div class="card" style="margin-top:2.4vh;flex:none;border-color:#ff4d6d88;background:linear-gradient(180deg,#2a0f1c,#140a12)"><div class="mono c-rd" style="font-size:1.8vh">VERDICT</div><h3 style="font-size:3vh;margin:.6vh 0">True positive: credential brute force, account takeover, privilege escalation attempt, persistence attempt.</h3><p style="font-size:2vh">One source IP, one account, one timeline, reconstructed across network, authentication and kernel data.</p></div>
+</section>
+
+<!-- 14 dashboard -->
+<section class="slide fill s13" id="dash13">
+<style>
+#dash13{--pnl:#202528;--pnlb:#333a3e;--r1:#181d21;--r2:#2b3033;--rdt:#dc4e42;--amb:#f9be34;--grn:#58a152;--hdr:#05070a}
+#dash13 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:.9vh;flex:none;margin-bottom:1.5vh}
+#dash13 .kpi{border:1px solid var(--pnlb);border-radius:5px;overflow:hidden;display:flex;flex-direction:column;background:var(--pnl)}
+#dash13 .kpi .lb{background:#14181b;color:#ccd5de;font-size:1.68vh;font-weight:600;letter-spacing:.01em;padding:.85vh 1.1vh;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash13 .kpi .num{flex:1;display:flex;align-items:center;justify-content:center;font-size:4.9vh;font-weight:800;line-height:1;color:#fff;letter-spacing:-.01em;padding:.8vh 0 .95vh}
+#dash13 .kpi.r .num{background:var(--rdt)}
+#dash13 .kpi.a .num{background:var(--amb)}
+#dash13 .panel{background:var(--pnl);border:1px solid var(--pnlb);border-radius:6px;overflow:hidden;flex:none}
+#dash13 .panel+.panel{margin-top:1.3vh}
+#dash13 .ptitle{font-size:1.68vh;font-weight:600;color:#e9eff6;padding:.8vh 1.1vh .6vh;background:var(--pnl)}
+#dash13 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1.5vh}
+#dash13 thead th{background:var(--hdr);color:#dde5ee;font:600 1.32vh/1.2 ui-monospace,Consolas,monospace;letter-spacing:.03em;text-align:left;padding:.8vh .9vh;border-bottom:1px solid #000;white-space:nowrap}
+#dash13 tbody td{padding:.7vh .9vh;border-bottom:1px solid #12161a;color:#e7eef6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#dash13 tbody tr:nth-child(odd) td{background:var(--r1)}
+#dash13 tbody tr:nth-child(even) td{background:var(--r2)}
+#dash13 tbody td.n{text-align:center;font-weight:700}
+#dash13 tbody td.ok,#dash13 tbody td.susp{font-weight:700;letter-spacing:.02em}
+#dash13 tbody td.ok{background:var(--grn)!important;color:#0d2410}
+#dash13 tbody td.susp{background:var(--rdt)!important;color:#fff}
+#dash13 tbody td.blk{background:var(--amb)!important;color:#251a04}
+#dash13 tbody td.key{color:#cfd8e3;font-family:ui-monospace,Consolas,monospace;font-size:1.45vh}
+#dash13 .note{margin-top:auto;padding-top:1.2vh;font-size:1.52vh;color:var(--mut);line-height:1.4}
+#dash13 .note b{color:var(--cy);font-weight:600}
+</style>
+ <div class="tag">12 · SOC monitoring dashboard</div>
+ <h2 style="margin-bottom:1.3vh">What the analyst <em>sees live</em></h2>
+
+ <div class="kpis">
+  <div class="kpi r"><div class="lb">Suspicious Logins</div><div class="num">5</div></div>
+  <div class="kpi a"><div class="lb">Failed SSH Logins</div><div class="num">29</div></div>
+  <div class="kpi r"><div class="lb">Sensitive File Events</div><div class="num">44</div></div>
+  <div class="kpi r"><div class="lb">Sudo Violations</div><div class="num">11</div></div>
+  <div class="kpi a"><div class="lb">Network IDS Alerts</div><div class="num">1,226</div></div>
+ </div>
+
+ <div class="panel">
+  <div class="ptitle">1. SSH Logins: Normal vs Suspicious</div>
+  <table>
+   <colgroup><col style="width:21%"><col style="width:12%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:13%"><col style="width:19%"></colgroup>
+   <thead><tr><th>_time</th><th>host</th><th>user</th><th>src_ip</th><th>method</th><th>accept_failures</th><th>verdict</th></tr></thead>
+   <tbody>
+    <tr><td>2026-12-04 08:29:25.589</td><td>ssh-server</td><td>itadmin</td><td>10.10.10.10</td><td>password</td><td class="n">0</td><td class="ok">Normal</td></tr>
+    <tr><td>2026-12-04 08:18:49.675</td><td>ssh-server</td><td>victim</td><td>10.10.10.10</td><td>password</td><td class="n">0</td><td class="ok">Normal</td></tr>
+    <tr><td>2026-12-04 08:18:02.613</td><td>ssh-server</td><td>itadmin</td><td>10.10.10.10</td><td>password</td><td class="n">5</td><td class="susp">SUSPICIOUS</td></tr>
+    <tr><td>2026-12-04 08:09:24.581</td><td>ssh-server</td><td>itadmin</td><td>10.10.10.10</td><td>password</td><td class="n">0</td><td class="ok">Normal</td></tr>
+    <tr><td>2026-12-04 07:15:33.368</td><td>ssh-server</td><td>itadmin</td><td>10.10.10.10</td><td>password</td><td class="n">5</td><td class="susp">SUSPICIOUS</td></tr>
+    <tr><td>2026-12-04 07:14:47.526</td><td>ssh-server</td><td>itadmin</td><td>10.10.10.10</td><td>password</td><td class="n">0</td><td class="ok">Normal</td></tr>
+   </tbody>
+  </table>
+ </div>
+
+ <div class="panel">
+  <div class="ptitle">2. Sensitive File Access (shadow / sudoers)</div>
+  <table>
+   <colgroup><col style="width:17%"><col style="width:9.5%"><col style="width:7.5%"><col style="width:5.5%"><col style="width:21%"><col style="width:14.5%"><col style="width:10.5%"><col style="width:14.5%"></colgroup>
+   <thead><tr><th>_time</th><th>host</th><th>user</th><th>cmd</th><th>cmdline</th><th>file</th><th>result</th><th>key</th></tr></thead>
+   <tbody>
+    <tr><td>2026-12-04 08:57:28.839</td><td>ssh-server</td><td>itadmin</td><td>touch</td><td>touch /etc/sudoers.d/good</td><td>/etc/sudoers.d/good</td><td class="susp">SUCCEEDED</td><td class="key">sudoers_tampering</td></tr>
+    <tr><td>2026-12-04 08:57:11.543</td><td>ssh-server</td><td>itadmin</td><td>touch</td><td>touch /etc/sudoers.d/good</td><td>/etc/sudoers.d/good</td><td class="blk">Blocked</td><td class="key">sudoers_tampering</td></tr>
+    <tr><td>2026-12-04 08:48:12.985</td><td>ssh-server</td><td>itadmin</td><td>cat</td><td>cat /etc/shadow</td><td>/etc/shadow</td><td class="susp">SUCCEEDED</td><td class="key">shadow_access</td></tr>
+    <tr><td>2026-12-04 08:48:08.377</td><td>ssh-server</td><td>itadmin</td><td>cat</td><td>cat /etc/shadow</td><td>/etc/shadow</td><td class="blk">Blocked</td><td class="key">shadow_access</td></tr>
+   </tbody>
+  </table>
+ </div>
+
+ </section>
+
+<!-- 16 lessons learned -->
+<section class="slide fill les">
+ <div class="tag">13 · Post-incident activity · Lessons learned</div>
+ <h2>Six lessons, <em>from the attack itself</em></h2>
+ <div class="grid stretch" style="grid-template-columns:repeat(3,1fr);gap:1.5vh 1.1vw">
+  <div class="card" style="border-left:3px solid var(--cy)"><h3 class="c-cy">Block and rate-limit scanners</h3><p>Auto-block any source that probes ports or trips Suricata, and expose only what must be public.</p><div class="ls"><b>STOPS</b>Stage 1 Recon: the scan gets no answer. Also cuts off stage 2.</div></div>
+  <div class="card" style="border-left:3px solid var(--or)"><h3 class="c-or">Lockout and strong passwords</h3><p>Lock the account after a few failures, use long unique passwords, add fail2ban or an IP throttle.</p><div class="ls"><b>STOPS</b>Stage 2 Brute force: guessing becomes too slow to work.</div></div>
+  <div class="card" style="border-left:3px solid var(--rd)"><h3 class="c-rd">Keys instead of passwords, plus MFA</h3><p>Disable SSH password login, allow key-only, and require MFA for any remote access.</p><div class="ls"><b>STOPS</b>Stage 3 Initial access: a guessed password is no longer enough.</div></div>
+  <div class="card" style="border-left:3px solid var(--pu)"><h3 class="c-pu">Restrict sudo, least privilege</h3><p>Give accounts only the commands they need, no blanket sudo, and alert on every sudo attempt.</p><div class="ls"><b>STOPS</b>Stage 4 Escalation: the attacker stays a normal user.</div></div>
+  <div class="card" style="border-left:3px solid var(--rd)"><h3 class="c-rd">File integrity monitoring</h3><p>Watch /etc/shadow and /etc/sudoers with auditd or FIM, and keep tamper-proof offsite copies.</p><div class="ls"><b>STOPS</b>Stage 5 Tampering: changes are caught at once and can be reversed.</div></div>
+  <div class="card" style="border-left:3px solid var(--or)"><h3 class="c-or">Alert, then respond fast</h3><p>Page on the first alert, pre-approve containment (block IP, disable the account) and rehearse the playbook.</p><div class="ls"><b>STOPS</b>All stages: shrinks the time from first scan to containment.</div></div>
+ </div>
+ <div class="card" style="margin-top:1.8vh;flex:none;border-color:#ffa94d88;background:linear-gradient(180deg,#2a1d0c,#141009);padding:1.4vh 1.4vw"><p style="font-size:2vh;color:var(--tx)"><b class="c-or">The pattern:</b> every stage had a cheap preventive control. Detection told us the attack happened, but any one of these would have broken the chain earlier.</p></div>
+</section>
+
+<!-- 16 takeaways -->
+<section class="slide" style="justify-content:center">
+ <div class="tag">14 · Wrap up</div>
+ <h2 style="font-size:6vh">What this lab <em>proves</em></h2>
+ <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:1vh">
+  <div class="card"><h3 class="c-cy">Layered visibility</h3><p>Network, authentication and kernel data tell one story together.</p></div>
+  <div class="card"><h3 class="c-or">Framework fluency</h3><p>Every stage maps to ATT&amp;CK, the Kill Chain and NIST's incident response lifecycle.</p></div>
+  <div class="card"><h3 class="c-gr">Working alerts</h3><p>Six detections, four real-time alerts, one live dashboard.</p></div>
+ </div>
+ <div class="card" style="margin-top:2.4vh"><h3 class="c-pu">Limits and next steps</h3><p>Single target, scripted attacker, no automated response. Next: add a Windows endpoint, Sigma rules, SOAR-style containment, and detections for lateral movement.</p></div>
+ <p class="mono c-cy" style="margin-top:3vh;font-size:2.2vh">Questions?</p>
+</section>
+
+<div class="hud"><span>SOC LAB</span><span></span><span id="pg"></span></div>
+<script>
+const S=[...document.querySelectorAll('.slide')];let i=0;
+function go(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));
+ bar.style.width=((i+1)/S.length*100)+'%';pg.textContent=(i+1)+' / '+S.length;
+ location.hash=i+1;if(i===8)type();}
+const lines=[['p','attacker$ '],['c','nmap -Pn -p 22 192.168.10.10'],['o','  22/tcp open ssh   [Suricata SID 1000002]'],['p','attacker$ '],['c','hydra -l itadmin -P passwords.txt ssh://192.168.10.10 -t 4'],['r','  attempts: admin123, password, 123 ...  [3+ failures, alert]'],['o','  [22][ssh] login: itadmin   [Accepted password]'],['p','itadmin@ssh-server$ '],['c','whoami; id; uname -a; hostname; sudo -l'],['o','  auditd keys: discovery_cmds, sudo_exec'],['p','itadmin@ssh-server$ '],['c','sudo cat /etc/shadow; touch /etc/sudoers.d/backdoor'],['r','  CRITICAL: shadow_access, sudoers_tampering']];
+let tm=0;function type(){clearTimeout(tm);const t=document.getElementById('term');t.innerHTML='';const cs=[...document.querySelectorAll('#stages .card')];cs.forEach(c=>c.style.opacity=.45);let k=0;
+ const stage=[2,5,6,9,12];
+ (function step(){if(k>=lines.length)return;const [c,x]=lines[k];const h=x.replace(/</g,'&lt;');
+  if(c==='p')t.innerHTML+='<span class="p">'+h+'</span>';else t.innerHTML+='<span class="'+c+'">'+h+'</span><br>';
+  const si=stage.indexOf(k);if(si>=0)cs[si].style.opacity=1;
+  k++;tm=setTimeout(step,c==='p'?60:650)})();}
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(i+1)}
+ if(['ArrowLeft','PageUp'].includes(e.key))go(i-1);if(e.key==='Home')go(0);if(e.key==='End')go(S.length-1);
+ if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+ if(e.key==='r'||e.key==='R')type();});
+document.addEventListener('click',e=>{go(e.clientX>innerWidth/2?i+1:i-1)});
+go((parseInt(location.hash.slice(1))||1)-1);
+if(location.search.includes('static')){clearTimeout(tm);}
+</script></body></html>
