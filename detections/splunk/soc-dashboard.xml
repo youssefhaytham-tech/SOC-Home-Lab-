@@ -1,0 +1,142 @@
+<dashboard version="1.1" theme="dark">
+  <label>SOC Threat Monitoring &amp; Incident Response</label>
+  <description>Unified SOC Operations: Suricata NIDS, SSH Brute Force, Auditd Host Telemetry, &amp; Privilege Escalation.</description>
+  
+  <row>
+    <panel>
+      <single>
+        <title>Suricata Network IDS Alerts</title>
+        <search>
+          <query><![CDATA[index=main host="192.168.10.1" "suricata" ("SOC ALERT" OR "Alert" OR "Priority:") | stats count]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xf8be34","0xdc4e41"]</option>
+        <option name="rangeValues">[1,5]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    
+    <panel>
+      <single>
+        <title>Failed SSH Logins (Brute Force)</title>
+        <search>
+          <query><![CDATA[index=main "Failed password" | stats count]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xf8be34","0xdc4e41"]</option>
+        <option name="rangeValues">[3,10]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    
+    <panel>
+      <single>
+        <title>Compromised Logins (Breaches)</title>
+        <search>
+          <query><![CDATA[index=main "Accepted password" | stats count]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[1]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    
+    <panel>
+      <single>
+        <title>Unauthorized Sudo Attempts</title>
+        <search>
+          <query><![CDATA[index=main "NOT in sudoers" | stats count]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[1]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    
+    <panel>
+      <single>
+        <title>Blocked File Tampering (FIM)</title>
+        <search>
+          <query><![CDATA[index=main (key="sudoers_tampering" OR key="shadow_access") success=no | stats count]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[1]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+  </row>
+  
+  <row>
+    <panel>
+      <chart>
+        <title>Authentication Activity Timeline (Attacks vs Successes)</title>
+        <search>
+          <query><![CDATA[index=main ("Failed password" OR "Accepted password") 
+| eval action=if(searchmatch("Failed password"), "Failed", "Accepted") 
+| timechart count by action]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.seriesColors">[0xdc4e41, 0x53a051]</option>
+      </chart>
+    </panel>
+  </row>
+  
+  <row>
+    <panel>
+      <table>
+        <title>Live Suricata Network Intrusion Alerts (OPNsense NIDS)</title>
+        <search>
+          <query><![CDATA[index=main host="192.168.10.1" "suricata" 
+| rex "suricata\[\d+\]:\s+(?<alert_details>.*)"
+| table _time, host, alert_details
+| sort - _time]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+        </search>
+      </table>
+    </panel>
+    
+    <panel>
+      <table>
+        <title>Endpoint Post-Exploitation &amp; Privilege Escalation Feed</title>
+        <search>
+          <query><![CDATA[index=main ("NOT in sudoers" OR key="discovery_cmds" OR key="sudoers_tampering" OR key="shadow_access") 
+| eval violation=case(
+    like(_raw, "%NOT in sudoers%"), "Unauthorized Sudo Escalation",
+    like(_raw, "%discovery_cmds%"), "Discovery Command Executed",
+    like(_raw, "%sudoers_tampering%"), "Sudoers File Tampering",
+    like(_raw, "%shadow_access%"), "Shadow File Access Attempt"
+  )
+| table _time, host, violation, comm, success
+| sort - _time]]></query>
+          <earliest>-24h@h</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+        </search>
+      </table>
+    </panel>
+  </row>
+</dashboard>
