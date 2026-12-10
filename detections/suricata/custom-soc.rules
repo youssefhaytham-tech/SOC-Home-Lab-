@@ -1,0 +1,8 @@
+# Custom Suricata NIDS Signatures (OPNsense User-Defined Rules)
+# Deployed on ATTACK-LAN (em2) & LAN (em1) in Passive IDS mode
+
+# SID 1000001: Attacker SSH Reconnaissance & Brute Force (MITRE ATT&CK T1110)
+alert tcp 10.10.10.10 any -> 192.168.10.10 22 (msg:"SOC ALERT: Attacker SSH Reconnaissance & Brute Force"; flow:to_server; sid:1000001; rev:1;)
+
+# SID 1000002: Nmap Stealth SYN Port Scan Detected (MITRE ATT&CK T1046 / T1595)
+alert tcp 10.10.10.10 any -> 192.168.10.10 22 (msg:"SOC ALERT: Nmap Stealth SYN Port Scan Detected"; flags:S; sid:1000002; rev:1;)
