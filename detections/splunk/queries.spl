@@ -1,0 +1,49 @@
+# ==============================================================================
+# Enterprise SOC Home Lab — Splunk Detection Engineering Queries (SPL)
+# Index: main | Sources: Suricata NIDS, OPNsense, /var/log/auth.log, auditd
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Post-Compromise Discovery Binaries (MITRE ATT&CK: T1082, T1033)
+# ------------------------------------------------------------------------------
+index=main key="discovery_cmds"
+| table _time, host, comm, exe, key, success
+| dedup comm
+
+# ------------------------------------------------------------------------------
+# 2. Unauthorized Sudo Privilege Escalation (MITRE ATT&CK: T1548.003)
+# ------------------------------------------------------------------------------
+index=main "NOT in sudoers"
+| rex "sudo:\s+(?<user>\S+)\s+: user NOT in sudoers ; TTY=(?<tty>\S+) ; PWD=(?<pwd>\S+) ; USER=(?<target_user>\S+) ; COMMAND=(?<attempted_command>.*)"
+| table _time, host, user, target_user, attempted_command, pwd
+
+# ------------------------------------------------------------------------------
+# 3. File Integrity Monitoring (FIM) Violations (MITRE ATT&CK: T1003.008, T1548)
+# ------------------------------------------------------------------------------
+index=main (key="sudoers_tampering" OR key="shadow_access")
+| table _time, host, comm, exe, name, key, success
+| sort - _time
+
+# ------------------------------------------------------------------------------
+# 4. SSH Brute Force Detection (MITRE ATT&CK: T1110.001)
+# ------------------------------------------------------------------------------
+index=main "Failed password"
+| rex "for (?<user>\S+) from (?<src_ip>\S+)"
+| stats count by src_ip, user
+| where count >= 3
+
+# ------------------------------------------------------------------------------
+# 5. Potential Account Compromise (Brute Force Followed by Success)
+# ------------------------------------------------------------------------------
+index=main ("Failed password" OR "Accepted password")
+| rex "(?<status>Failed|Accepted) password for (?<user>\S+) from (?<src_ip>\S+)"
+| stats count(eval(status="Failed")) as failures, count(eval(status="Accepted")) as successes by src_ip, user
+| where failures >= 3 AND successes >= 1
+
+# ------------------------------------------------------------------------------
+# 6. Live Suricata NIDS Alert Extraction (OPNsense Perimeter)
+# ------------------------------------------------------------------------------
+index=main host="192.168.10.1" "suricata"
+| rex "suricata\[\d+\]:\s+(?<alert_details>.*)"
+| table _time, host, alert_details
+| sort - _time
