@@ -1,0 +1,11 @@
+# File Integrity Monitoring (FIM)
+-w /etc/sudoers -p rwa -k sudoers_tampering
+-w /etc/sudoers.d/ -p rwa -k sudoers_tampering
+-w /etc/shadow -p rwa -k shadow_access
+
+# Discovery and Escalation Command Tracking
+-w /usr/bin/whoami -p x -k discovery_cmds
+-w /usr/bin/id -p x -k discovery_cmds
+-w /usr/bin/uname -p x -k discovery_cmds
+-w /usr/bin/hostname -p x -k discovery_cmds
+-w /usr/bin/sudo -p x -k sudo_exec
